@@ -703,7 +703,7 @@ button:active,a.btn:active{transform:scale(.96)}
     <button id="followBtn">📍 دنبال‌کردن: روشن</button>
     <button id="mapBtn">🗺️ خیابانی دقیق ▾</button>
 <div id="mapMenu" style="display:none">
-  <button data-map="carto">🗺️ خیابانی دقیق</button>
+  <button data-map="esri">🗺️ خیابانی دقیق</button>
   <button data-map="osm">🧭 OpenStreetMap</button>
   <button data-map="sat">🛰️ ماهواره</button>
 </div>
@@ -741,17 +741,17 @@ function pinIcon(color,emoji){return L.divIcon({className:'dmw-marker',html:'<di
 function myIcon(){return L.divIcon({className:'dmw-marker',html:'<div class="dmw-dot"></div>',iconSize:[20,20],iconAnchor:[10,10],popupAnchor:[0,-10]});}
 var map=L.map('map',{touchZoom:true,maxZoom:21,zoomSnap:0.25,wheelPxPerZoomLevel:90}).setView([35.6892,51.3890],13);
 // --- Street / satellite basemap ---
-var cartoLayer=L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:21,maxNativeZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'});
+var esriLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:19,attribution:'Esri, HERE, Garmin, OpenStreetMap contributors, and the GIS user community'});
 var osmLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,maxNativeZoom:19,attribution:'© OpenStreetMap contributors'});
 var satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:18,attribution:'Esri, Maxar, Earthstar Geographics, and the GIS User Community'});
-var MAP_LAYERS={carto:cartoLayer,osm:osmLayer,sat:satLayer};
-var MAP_LABELS={carto:'🗺️ خیابانی دقیق',osm:'🧭 OpenStreetMap',sat:'🛰️ ماهواره'};
-var mapStyle='carto';
+var MAP_LAYERS={esri:esriLayer,osm:osmLayer,sat:satLayer};
+var MAP_LABELS={esri:'🗺️ خیابانی دقیق',osm:'🧭 OpenStreetMap',sat:'🛰️ ماهواره'};
+var mapStyle='esri';
 var mapBtn=document.getElementById('mapBtn');
 var mapMenu=document.getElementById('mapMenu');
 function setMapStyle(style){
-  if(style==='street')style='carto';
-  mapStyle=MAP_LAYERS[style]?style:'carto';
+  if(style==='street'||style==='carto')style='esri';
+  mapStyle=MAP_LAYERS[style]?style:'esri';
   for(var k in MAP_LAYERS){if(k===mapStyle){if(!map.hasLayer(MAP_LAYERS[k]))MAP_LAYERS[k].addTo(map);}else if(map.hasLayer(MAP_LAYERS[k]))map.removeLayer(MAP_LAYERS[k]);}
   mapBtn.textContent=MAP_LABELS[mapStyle]+' ▾';
   var btns=mapMenu.querySelectorAll('button');
@@ -761,8 +761,8 @@ function setMapStyle(style){
 mapBtn.onclick=function(){mapMenu.style.display=(mapMenu.style.display==='none')?'block':'none';};
 mapMenu.onclick=function(e){var s=e.target.getAttribute&&e.target.getAttribute('data-map');if(s)setMapStyle(s);};
 
-var initialMap=(EMBEDDED_MAP==='sat'||EMBEDDED_MAP==='osm'||EMBEDDED_MAP==='carto'||EMBEDDED_MAP==='street')?EMBEDDED_MAP:null;
-if(!initialMap){var mm=location.hash.match(/[#&]map=(sat|osm|carto|street)/);initialMap=mm?mm[1]:'carto';}
+var initialMap=(EMBEDDED_MAP==='sat'||EMBEDDED_MAP==='osm'||EMBEDDED_MAP==='esri'||EMBEDDED_MAP==='carto'||EMBEDDED_MAP==='street')?EMBEDDED_MAP:null;
+if(!initialMap){var mm=location.hash.match(/[#&]map=(sat|osm|esri|carto|street)/);initialMap=mm?mm[1]:'esri';}
 setMapStyle(initialMap);
 var encoded=EMBEDDED_ROUTE;
 if(!encoded||encoded.indexOf("__ROUTE")===0){
