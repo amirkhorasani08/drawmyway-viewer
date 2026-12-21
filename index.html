@@ -661,6 +661,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		print-color-adjust: exact;
 		}
 	}
+#mapMenu{position:fixed;z-index:1100;bottom:170px;left:12px;width:200px;background:linear-gradient(155deg,var(--cream,#fff8ee),#e9f4ef);border-radius:24px;padding:8px;box-shadow:0 14px 34px rgba(58,48,70,.3)}
+#mapMenu button{display:block;width:100%;min-height:50px;margin:4px 0;border:0;border-radius:18px;background:rgba(255,255,255,.8);color:var(--ink,#33424d);font-size:16px;font-family:inherit}
+#mapMenu button.active{background:linear-gradient(145deg,#bfe8d2,#8fd0aa);font-weight:bold}
 </style>
 <style>
 :root{--cream:#fff8ee;--beige:#f3e2cb;--sky:#b9dbe8;--mint:#bfe3cf;--peach:#f6c9a8;--lilac:#c9b8f2;--lilac2:#9b86d8;--ink:#29404d;--clay:0 10px 24px rgba(91,80,64,.22),inset 0 2px 3px rgba(255,255,255,.9),inset 0 -4px 8px rgba(120,100,80,.10)}
@@ -698,7 +701,12 @@ button:active,a.btn:active{transform:scale(.96)}
   <div id="navRow">
     <a class="btn" id="gmaps" target="_blank" rel="noopener">🧭 مقصد در گوگل‌مپس</a>
     <button id="followBtn">📍 دنبال‌کردن: روشن</button>
-    <button id="mapBtn">🛰️ ماهواره</button>
+    <button id="mapBtn">🗺️ خیابانی دقیق ▾</button>
+<div id="mapMenu" style="display:none">
+  <button data-map="carto">🗺️ خیابانی دقیق</button>
+  <button data-map="osm">🧭 OpenStreetMap</button>
+  <button data-map="sat">🛰️ ماهواره</button>
+</div>
   </div>
 </div>
 <script>/* @preserve
@@ -731,21 +739,30 @@ function haversine(a,b){
 function fmtDist(m){return m<1000?Math.round(m)+" متر":(m/1000).toFixed(1)+" کیلومتر";}
 function pinIcon(color,emoji){return L.divIcon({className:'dmw-marker',html:'<div class="dmw-pin" style="background:'+color+'"><span>'+emoji+'</span></div>',iconSize:[30,30],iconAnchor:[15,28],popupAnchor:[0,-26]});}
 function myIcon(){return L.divIcon({className:'dmw-marker',html:'<div class="dmw-dot"></div>',iconSize:[20,20],iconAnchor:[10,10],popupAnchor:[0,-10]});}
-var map=L.map('map',{touchZoom:true}).setView([35.6892,51.3890],13);
+var map=L.map('map',{touchZoom:true,maxZoom:21,zoomSnap:0.25,wheelPxPerZoomLevel:90}).setView([35.6892,51.3890],13);
 // --- Street / satellite basemap ---
-var streetLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
-var satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics, and the GIS User Community'});
-var mapStyle='street';
+var cartoLayer=L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:21,maxNativeZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'});
+var osmLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,maxNativeZoom:19,attribution:'© OpenStreetMap contributors'});
+var satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:18,attribution:'Esri, Maxar, Earthstar Geographics, and the GIS User Community'});
+var MAP_LAYERS={carto:cartoLayer,osm:osmLayer,sat:satLayer};
+var MAP_LABELS={carto:'🗺️ خیابانی دقیق',osm:'🧭 OpenStreetMap',sat:'🛰️ ماهواره'};
+var mapStyle='carto';
 var mapBtn=document.getElementById('mapBtn');
+var mapMenu=document.getElementById('mapMenu');
 function setMapStyle(style){
-  mapStyle=(style==='sat')?'sat':'street';
-  if(mapStyle==='sat'){if(map.hasLayer(streetLayer))map.removeLayer(streetLayer);satLayer.addTo(map);mapBtn.textContent='🗺️ خیابان';}
-  else{if(map.hasLayer(satLayer))map.removeLayer(satLayer);streetLayer.addTo(map);mapBtn.textContent='🛰️ ماهواره';}
+  if(style==='street')style='carto';
+  mapStyle=MAP_LAYERS[style]?style:'carto';
+  for(var k in MAP_LAYERS){if(k===mapStyle){if(!map.hasLayer(MAP_LAYERS[k]))MAP_LAYERS[k].addTo(map);}else if(map.hasLayer(MAP_LAYERS[k]))map.removeLayer(MAP_LAYERS[k]);}
+  mapBtn.textContent=MAP_LABELS[mapStyle]+' ▾';
+  var btns=mapMenu.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++)btns[i].className=(btns[i].getAttribute('data-map')===mapStyle)?'active':'';
+  mapMenu.style.display='none';
 }
-mapBtn.onclick=function(){setMapStyle(mapStyle==='sat'?'street':'sat');};
+mapBtn.onclick=function(){mapMenu.style.display=(mapMenu.style.display==='none')?'block':'none';};
+mapMenu.onclick=function(e){var s=e.target.getAttribute&&e.target.getAttribute('data-map');if(s)setMapStyle(s);};
 
-var initialMap=(EMBEDDED_MAP==='sat'||EMBEDDED_MAP==='street')?EMBEDDED_MAP:null;
-if(!initialMap){var mm=location.hash.match(/[#&]map=(sat|street)/);initialMap=mm?mm[1]:'street';}
+var initialMap=(EMBEDDED_MAP==='sat'||EMBEDDED_MAP==='osm'||EMBEDDED_MAP==='carto'||EMBEDDED_MAP==='street')?EMBEDDED_MAP:null;
+if(!initialMap){var mm=location.hash.match(/[#&]map=(sat|osm|carto|street)/);initialMap=mm?mm[1]:'carto';}
 setMapStyle(initialMap);
 var encoded=EMBEDDED_ROUTE;
 if(!encoded||encoded.indexOf("__ROUTE")===0){
