@@ -675,11 +675,13 @@ button.off{background:#78909c}
 .dmw-marker{background:transparent;border:none}
 .dmw-pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
 .dmw-pin span{transform:rotate(45deg);font-size:14px;line-height:1}
+#mapBtn{position:absolute;z-index:1000;top:10px;left:10px;flex:none;min-height:52px;padding:6px 16px;font-size:17px;background:#fff;color:#123;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .dmw-dot{width:20px;height:20px;border-radius:50%;background:#1565c0;border:3px solid #fff;box-shadow:0 0 0 6px rgba(21,101,192,.3),0 2px 6px rgba(0,0,0,.4);box-sizing:border-box}
 </style>
 </head>
 <body>
 <div id="map"></div>
+<button id="mapBtn">🛰️ ماهواره</button>
 <div id="panel">
   <div id="info">در حال خواندن مسیر…</div>
   <div class="row">
@@ -695,6 +697,7 @@ button.off{background:#78909c}
 //# sourceMappingURL=leaflet.js.map</script>
 <script>
 var EMBEDDED_ROUTE="__ROUTE_ENCODED__";
+var EMBEDDED_MAP="__MAP_STYLE__";
 function decodePolyline(str){
   var index=0,lat=0,lng=0,coords=[];
   while(index<str.length){
@@ -717,7 +720,21 @@ function fmtDist(m){return m<1000?Math.round(m)+" متر":(m/1000).toFixed(1)+" 
 function pinIcon(color,emoji){return L.divIcon({className:'dmw-marker',html:'<div class="dmw-pin" style="background:'+color+'"><span>'+emoji+'</span></div>',iconSize:[30,30],iconAnchor:[15,28],popupAnchor:[0,-26]});}
 function myIcon(){return L.divIcon({className:'dmw-marker',html:'<div class="dmw-dot"></div>',iconSize:[20,20],iconAnchor:[10,10],popupAnchor:[0,-10]});}
 var map=L.map('map',{touchZoom:true}).setView([35.6892,51.3890],13);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+// --- Street / satellite basemap ---
+var streetLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
+var satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics, and the GIS User Community'});
+var mapStyle='street';
+var mapBtn=document.getElementById('mapBtn');
+function setMapStyle(style){
+  mapStyle=(style==='sat')?'sat':'street';
+  if(mapStyle==='sat'){if(map.hasLayer(streetLayer))map.removeLayer(streetLayer);satLayer.addTo(map);mapBtn.textContent='🗺️ خیابان';}
+  else{if(map.hasLayer(satLayer))map.removeLayer(satLayer);streetLayer.addTo(map);mapBtn.textContent='🛰️ ماهواره';}
+}
+mapBtn.onclick=function(){setMapStyle(mapStyle==='sat'?'street':'sat');};
+
+var initialMap=(EMBEDDED_MAP==='sat'||EMBEDDED_MAP==='street')?EMBEDDED_MAP:null;
+if(!initialMap){var mm=location.hash.match(/[#&]map=(sat|street)/);initialMap=mm?mm[1]:'street';}
+setMapStyle(initialMap);
 var encoded=EMBEDDED_ROUTE;
 if(!encoded||encoded.indexOf("__ROUTE")===0){
   var m=location.hash.match(/[#&]r=([^&]+)/);
@@ -728,7 +745,8 @@ try{ if(encoded) route=decodePolyline(encoded); }catch(e){ route=[]; }
 var info=document.getElementById('info');
 var dest=null;
 if(route.length>=2){
-  L.polyline(route,{color:'#d84315',weight:7,opacity:.92}).addTo(map);
+  L.polyline(route,{color:'#fff',weight:12,opacity:.85}).addTo(map);
+  L.polyline(route,{color:'#d84315',weight:7,opacity:.95}).addTo(map);
   L.marker(route[0],{icon:pinIcon('#2e7d32','▶')}).addTo(map).bindPopup('شروع مسیر');
   dest=route[route.length-1];
   L.marker(dest,{icon:pinIcon('#c62828','🏁')}).addTo(map).bindPopup('مقصد 🏁');
@@ -769,6 +787,23 @@ followBtn.onclick=function(){
 map.on('dragstart',function(){ if(following) setFollow(false); });
 setFollow(true);
 startWatch();
+// --- Usage counter heartbeat (anonymous, no location/personal data) ---
+var COUNTER_API='https://drawmyway-counter.workers.dev';
+function dmwDeviceId(){
+  try{
+    var id=localStorage.getItem('dmw_device_id');
+    if(!id){id='d-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);localStorage.setItem('dmw_device_id',id);}
+    return id;
+  }catch(e){return 'd-session-'+Math.random().toString(36).slice(2,12);}
+}
+var DMW_DEVICE_ID=dmwDeviceId();
+function dmwPing(source){
+  try{
+    fetch(COUNTER_API+'/ping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_id:DMW_DEVICE_ID,source:source}),keepalive:true}).catch(function(){});
+  }catch(e){}
+}
+function startHeartbeat(source){dmwPing(source);setInterval(function(){dmwPing(source);},30000);}
+startHeartbeat('viewer');
 </script>
 </body>
 </html>
