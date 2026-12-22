@@ -1,7 +1,7 @@
 // DrawMyWay PWA service worker: cache the app shell for offline opening.
 // Map tiles stay online (network only) so streets are always fresh.
-var CACHE='drawmyway-pwa-v14';
-var SHELL=['./','index.html','leaflet.js','leaflet.css','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
+var CACHE='drawmyway-pwa-v15';
+var SHELL=['./','index.html','leaflet.js','leaflet.css','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','Vazirmatn-wght.woff2'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL);}).then(function(){return self.skipWaiting();}));
 });
