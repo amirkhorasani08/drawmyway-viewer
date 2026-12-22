@@ -983,7 +983,7 @@ function startWatch(){
     else accCircle=L.circle(p,{radius:pos.coords.accuracy||0,color:'#1565c0',weight:1,fillOpacity:.12}).addTo(map);
     if(following) map.setView(p,Math.max(map.getZoom(),16));
     if(dest){
-      var near=1e18; for(var i=0;i<route.length;i++){var d=haversine(p,route[i]); if(d<near)near=d;}
+      var near; if(route.length>1){var q=nearestPointOnLine(p[0],p[1],route);near=haversine(p,[q.lat,q.lng]);}else{near=haversine(p,route[0]);}
       setInfo('liveInfo',{a:fmtDist(haversine(p,dest)),b:fmtDist(near)});
     }
     checkStopsNear(p);
